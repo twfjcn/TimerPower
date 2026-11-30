@@ -33,20 +33,21 @@ public class MainActivity extends AppCompatActivity {
         btnWake.setOnClickListener(v -> showTimePicker(true));
         btnShutdown.setOnClickListener(v -> showTimePicker(false));
 
-        // 显示已保存的时间
-        updateButtonText(btnWake, sp.getInt("wake_hour", -1), sp.getInt("wake_min", -1));
-        updateButtonText(btnShutdown, sp.getInt("shutdown_hour", -1), sp.getInt("shutdown_min", -1));
+        refreshButtons();
     }
 
     private void showTimePicker(boolean isWake) {
         Calendar now = Calendar.getInstance();
-        new TimePickerDialog(this, (view, hour, min) -> {
+        TimePickerDialog dialog = new TimePickerDialog(this, (view, hour, min) -> {
             if (isWake) {
                 saveAndApplyWake(hour, min);
             } else {
                 saveAndApplyShutdown(hour, min);
             }
-        }, now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE), true).show();
+        }, now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE), true);
+        // 弹窗标题直接写明是哪一个时间，避免选错
+        dialog.setTitle(isWake ? "选择开机时间" : "选择关机时间");
+        dialog.show();
     }
 
     private void saveAndApplyWake(int hour, int min) {
@@ -56,19 +57,19 @@ public class MainActivity extends AppCompatActivity {
 
         boolean ok = RtcHelper.setRtcWake(timestampSeconds);
         if (ok) {
-            Toast.makeText(this, "定时开机已写入 RTC", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "开机时间已写入 RTC", Toast.LENGTH_SHORT).show();
         } else {
-            Toast.makeText(this, "写入 RTC 失败，请确认 root 权限和节点路径", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "写入 RTC 失败，请检查 root 权限和节点路径", Toast.LENGTH_LONG).show();
         }
-        updateButtonText(findViewById(R.id.btn_wake), hour, min);
+        refreshButtons();
     }
 
     private void saveAndApplyShutdown(int hour, int min) {
         sp.edit().putInt("shutdown_hour", hour).putInt("shutdown_min", min).apply();
         long trigger = nextTriggerMillis(hour, min);
         scheduleShutdownAlarm(trigger);
-        updateButtonText(findViewById(R.id.btn_shutdown), hour, min);
-        Toast.makeText(this, "定时关机已设置", Toast.LENGTH_SHORT).show();
+        refreshButtons();
+        Toast.makeText(this, "关机时间已设置", Toast.LENGTH_SHORT).show();
     }
 
     private void scheduleShutdownAlarm(long triggerAtMillis) {
@@ -96,11 +97,20 @@ public class MainActivity extends AppCompatActivity {
         return cal.getTimeInMillis();
     }
 
+    private void refreshButtons() {
+        Button btnWake = findViewById(R.id.btn_wake);
+        Button btnShutdown = findViewById(R.id.btn_shutdown);
+        updateButtonText(btnWake, sp.getInt("wake_hour", -1), sp.getInt("wake_min", -1));
+        updateButtonText(btnShutdown, sp.getInt("shutdown_hour", -1), sp.getInt("shutdown_min", -1));
+    }
+
     private void updateButtonText(Button btn, int hour, int min) {
+        boolean isWake = btn.getId() == R.id.btn_wake;
+        String label = isWake ? "开机时间" : "关机时间";
         if (hour < 0) {
-            btn.setText(btn.getId() == R.id.btn_wake ? "设置开机时间" : "设置关机时间");
+            btn.setText(label + "：未设置（点击设置）");
         } else {
-            btn.setText(String.format("%02d:%02d", hour, min));
+            btn.setText(String.format("%s：%02d:%02d（点击修改）", label, hour, min));
         }
     }
 }
