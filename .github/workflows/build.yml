@@ -20,6 +20,8 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'   # ← 关键修复：不要包含 "tools"
 
       - name: Build Debug APK
         run: |
