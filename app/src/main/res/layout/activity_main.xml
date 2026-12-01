@@ -33,7 +33,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="按周一到周日分别设定开机与关机时间"
+                android:text="支持「每天」统一时间，或按周一~周日分别设定"
                 android:textColor="@color/banner_sub"
                 android:textSize="15sp" />
         </LinearLayout>
@@ -43,14 +43,25 @@
             android:layout_height="wrap_content"
             android:paddingStart="20dp"
             android:paddingEnd="20dp"
-            android:paddingTop="16dp"
+            android:paddingTop="14dp"
             android:paddingBottom="4dp"
             android:text="左列 = 开机时间（RTC 唤醒）　右列 = 关机时间（断电）"
-            android:textColor="@color/text_secondary"
+            android:textColor="@color/text_primary"
             android:textSize="13sp"
             android:focusable="false" />
 
-        <!-- 7 天行容器（代码动态填充） -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="4dp"
+            android:text="「每天」与「周一~周日」互斥：设置其中一组会清空另一组"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp"
+            android:focusable="false" />
+
+        <!-- 每天 + 周一到周日行容器（代码动态填充） -->
         <LinearLayout
             android:id="@+id/days_container"
             android:layout_width="match_parent"
