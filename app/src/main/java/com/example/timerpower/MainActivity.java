@@ -21,7 +21,7 @@ public class MainActivity extends AppCompatActivity {
     private SharedPreferences sp;
     private LinearLayout daysContainer;
 
-    // slot 0 = 每天；slot 1..7 = 周一..周日
+    // slot 0 = 每天；slot 1..7 = 周一..周日（dayOfWeekIdx = slot - 1）
     private final Button[] wakeButtons = new Button[8];
     private final Button[] shutdownButtons = new Button[8];
 
@@ -35,9 +35,19 @@ public class MainActivity extends AppCompatActivity {
 
         buildRows();
         refreshAllButtons();
+        reapplySchedulesOnLaunch();
+    }
 
-        ScheduleHelper.applyNextWake(this);
-        ScheduleHelper.applyNextShutdown(this);
+    /** 每次打开 App 重新对齐 RTC 和关机闹钟，并检测写入是否成功 */
+    private void reapplySchedulesOnLaunch() {
+        long nextWake = ScheduleHelper.getNextWakeSeconds(this);
+        if (nextWake > 0 && !RtcHelper.setRtcWake(nextWake)) {
+            Toast.makeText(this, "RTC 唤醒写入失败，请确认已授予 root 权限",
+                    Toast.LENGTH_LONG).show();
+        }
+        if (ScheduleHelper.getNextShutdownMillis(this) > 0) {
+            ScheduleHelper.applyNextShutdown(this);
+        }
     }
 
     private void buildRows() {
@@ -49,7 +59,7 @@ public class MainActivity extends AppCompatActivity {
         bindRow(dailyRow, 0, -1);
         daysContainer.addView(dailyRow);
 
-        // 周一到周日（slot 1..7 对应 dayOfWeekIdx 0..6）
+        // 周一~周日（slot 1..7）
         for (int i = 0; i < 7; i++) {
             View row = inflater.inflate(R.layout.item_day, daysContainer, false);
             ((TextView) row.findViewById(R.id.day_label)).setText(DAY_NAMES[i]);
@@ -97,22 +107,24 @@ public class MainActivity extends AppCompatActivity {
     private void saveWake(int slotIdx, int dayOfWeekIdx, int hour, int min) {
         SharedPreferences.Editor e = sp.edit();
         if (slotIdx == 0) {
-            // 设为"每天"：清除所有周一到周日的单独计划
             e.putInt("daily_wake_hour", hour).putInt("daily_wake_min", min);
             clearAllWeekly(e);
         } else {
-            // 设置任意一天：清除"每天"计划
             e.putInt("wake_hour_" + dayOfWeekIdx, hour)
              .putInt("wake_min_" + dayOfWeekIdx, min);
             clearDaily(e);
         }
         e.apply();
 
-        ScheduleHelper.applyNextWake(this);
+        boolean ok = ScheduleHelper.applyNextWake(this);
         refreshAllButtons();
-        Toast.makeText(this,
-                (slotIdx == 0 ? "每天" : DAY_NAMES[dayOfWeekIdx]) + " 开机时间已更新",
-                Toast.LENGTH_SHORT).show();
+        String label = (slotIdx == 0 ? "每天" : DAY_NAMES[dayOfWeekIdx]) + " 开机时间";
+        if (ok) {
+            Toast.makeText(this, label + "已设置并写入 RTC", Toast.LENGTH_SHORT).show();
+        } else {
+            Toast.makeText(this, label + "已保存，但 RTC 写入失败，请检查 root 权限",
+                    Toast.LENGTH_LONG).show();
+        }
     }
 
     private void saveShutdown(int slotIdx, int dayOfWeekIdx, int hour, int min) {
@@ -127,11 +139,10 @@ public class MainActivity extends AppCompatActivity {
         }
         e.apply();
 
-        ScheduleHelper.applyNextShutdown(this);
+        boolean ok = ScheduleHelper.applyNextShutdown(this);
         refreshAllButtons();
-        Toast.makeText(this,
-                (slotIdx == 0 ? "每天" : DAY_NAMES[dayOfWeekIdx]) + " 关机时间已更新",
-                Toast.LENGTH_SHORT).show();
+        String label = (slotIdx == 0 ? "每天" : DAY_NAMES[dayOfWeekIdx]) + " 关机时间";
+        Toast.makeText(this, ok ? label + "已设置" : label + "保存失败", Toast.LENGTH_SHORT).show();
     }
 
     private void clearAllWeekly(SharedPreferences.Editor e) {
