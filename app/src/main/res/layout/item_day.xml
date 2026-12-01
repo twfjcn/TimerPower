@@ -25,10 +25,10 @@
         android:layout_marginEnd="8dp"
         android:background="@drawable/btn_wake_bg"
         android:backgroundTint="@null"
-        android:text="未设置"
+        android:text="未设置（开机）"
         android:textAllCaps="false"
         android:textColor="@color/btn_text_selector"
-        android:textSize="16sp"
+        android:textSize="15sp"
         android:textStyle="bold" />
 
     <Button
@@ -38,10 +38,10 @@
         android:layout_weight="1"
         android:background="@drawable/btn_shutdown_bg"
         android:backgroundTint="@null"
-        android:text="未设置"
+        android:text="未设置（关机）"
         android:textAllCaps="false"
         android:textColor="@color/btn_text_selector"
-        android:textSize="16sp"
+        android:textSize="15sp"
         android:textStyle="bold" />
 
 </LinearLayout>
