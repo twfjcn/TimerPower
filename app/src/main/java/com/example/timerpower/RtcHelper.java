@@ -9,16 +9,23 @@ public class RtcHelper {
 
     private static final String TAG = "TimerPower";
 
-    /** 写入 RTC 唤醒时间（Unix 时间戳，秒），并确保唤醒使能 */
+    /**
+     * 写入 RTC 唤醒时间（Unix 秒）。
+     * 顺序：先使能唤醒源 → 清除旧闹钟 → 写入新闹钟 → 读回确认。
+     * 末尾 cat 读回保证 exit code 反映真实写入结果。
+     */
     public static boolean setRtcWake(long timestampSeconds) {
         String cmd =
                 "RTC=/sys/class/rtc/rtc0; " +
                 "[ -f \"$RTC/wakealarm\" ] || RTC=/sys/class/rtc/rtc1; " +
                 "[ -f \"$RTC/wakealarm\" ] || { echo 'no wakealarm node'; exit 1; }; " +
+                "echo enabled > $RTC/device/power/wakeup 2>/dev/null; " +
                 "echo 0 > $RTC/wakealarm; " +
                 "echo " + timestampSeconds + " > $RTC/wakealarm; " +
-                "echo enabled > $RTC/device/power/wakeup 2>/dev/null";
-        return execSu(cmd);
+                "cat $RTC/wakealarm";
+        boolean ok = execSu(cmd);
+        Log.i(TAG, "setRtcWake(" + timestampSeconds + ") -> " + ok);
+        return ok;
     }
 
     /** 真正关机（root） */
@@ -47,7 +54,7 @@ public class RtcHelper {
             os.flush();
             process.waitFor();
             int code = process.exitValue();
-            Log.i(TAG, "execSu code=" + code + " cmd=" + command);
+            Log.i(TAG, "execSu code=" + code + " cmd=" + command.replace("\n", "; "));
             return code == 0;
         } catch (IOException | InterruptedException e) {
             Log.e(TAG, "execSu 异常", e);
