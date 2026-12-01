@@ -20,9 +20,10 @@ public class MainActivity extends AppCompatActivity {
 
     private SharedPreferences sp;
     private LinearLayout daysContainer;
-    // 保存每行按钮引用，便于刷新
-    private final Button[] wakeButtons = new Button[7];
-    private final Button[] shutdownButtons = new Button[7];
+
+    // slot 0 = 每天；slot 1..7 = 周一..周日
+    private final Button[] wakeButtons = new Button[8];
+    private final Button[] shutdownButtons = new Button[8];
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -32,86 +33,142 @@ public class MainActivity extends AppCompatActivity {
         sp = getSharedPreferences(ScheduleHelper.PREFS, MODE_PRIVATE);
         daysContainer = findViewById(R.id.days_container);
 
-        buildDayRows();
+        buildRows();
         refreshAllButtons();
 
-        // 打开 App 时刷新一次下一次调度，避免上次运行后被系统清掉
         ScheduleHelper.applyNextWake(this);
         ScheduleHelper.applyNextShutdown(this);
     }
 
-    private void buildDayRows() {
+    private void buildRows() {
         LayoutInflater inflater = LayoutInflater.from(this);
+
+        // 每天（slot 0）
+        View dailyRow = inflater.inflate(R.layout.item_day, daysContainer, false);
+        ((TextView) dailyRow.findViewById(R.id.day_label)).setText("每天");
+        bindRow(dailyRow, 0, -1);
+        daysContainer.addView(dailyRow);
+
+        // 周一到周日（slot 1..7 对应 dayOfWeekIdx 0..6）
         for (int i = 0; i < 7; i++) {
             View row = inflater.inflate(R.layout.item_day, daysContainer, false);
             ((TextView) row.findViewById(R.id.day_label)).setText(DAY_NAMES[i]);
-
-            final int idx = i;
-            Button btnWake = row.findViewById(R.id.btn_wake);
-            Button btnShutdown = row.findViewById(R.id.btn_shutdown);
-
-            btnWake.setOnClickListener(v -> showTimePicker(true, idx));
-            btnShutdown.setOnClickListener(v -> showTimePicker(false, idx));
-
-            wakeButtons[i] = btnWake;
-            shutdownButtons[i] = btnShutdown;
-
+            bindRow(row, i + 1, i);
             daysContainer.addView(row);
         }
     }
 
-    private void showTimePicker(boolean isWake, int dayIdx) {
-        int initHour = sp.getInt((isWake ? "wake_hour_" : "shutdown_hour_") + dayIdx,
-                Calendar.getInstance().get(Calendar.HOUR_OF_DAY));
-        int initMin = sp.getInt((isWake ? "wake_min_" : "shutdown_min_") + dayIdx, 0);
+    private void bindRow(View row, int slotIdx, int dayOfWeekIdx) {
+        Button btnWake = row.findViewById(R.id.btn_wake);
+        Button btnShutdown = row.findViewById(R.id.btn_shutdown);
+
+        btnWake.setOnClickListener(v -> showTimePicker(true, slotIdx, dayOfWeekIdx));
+        btnShutdown.setOnClickListener(v -> showTimePicker(false, slotIdx, dayOfWeekIdx));
+
+        wakeButtons[slotIdx] = btnWake;
+        shutdownButtons[slotIdx] = btnShutdown;
+    }
+
+    private void showTimePicker(boolean isWake, int slotIdx, int dayOfWeekIdx) {
+        int initHour, initMin;
+        if (slotIdx == 0) {
+            initHour = sp.getInt(isWake ? "daily_wake_hour" : "daily_shutdown_hour",
+                    Calendar.getInstance().get(Calendar.HOUR_OF_DAY));
+            initMin = sp.getInt(isWake ? "daily_wake_min" : "daily_shutdown_min", 0);
+        } else {
+            initHour = sp.getInt((isWake ? "wake_hour_" : "shutdown_hour_") + dayOfWeekIdx,
+                    Calendar.getInstance().get(Calendar.HOUR_OF_DAY));
+            initMin = sp.getInt((isWake ? "wake_min_" : "shutdown_min_") + dayOfWeekIdx, 0);
+        }
 
         TimePickerDialog dialog = new TimePickerDialog(this, (view, hour, min) -> {
             if (isWake) {
-                saveWake(dayIdx, hour, min);
+                saveWake(slotIdx, dayOfWeekIdx, hour, min);
             } else {
-                saveShutdown(dayIdx, hour, min);
+                saveShutdown(slotIdx, dayOfWeekIdx, hour, min);
             }
         }, initHour, initMin, true);
 
-        dialog.setTitle((isWake ? "设置开机时间 · " : "设置关机时间 · ") + DAY_NAMES[dayIdx]);
+        String title = slotIdx == 0 ? "每天" : DAY_NAMES[dayOfWeekIdx];
+        dialog.setTitle((isWake ? "设置开机时间 · " : "设置关机时间 · ") + title);
         dialog.show();
     }
 
-    private void saveWake(int dayIdx, int hour, int min) {
-        sp.edit()
-                .putInt("wake_hour_" + dayIdx, hour)
-                .putInt("wake_min_" + dayIdx, min)
-                .apply();
+    private void saveWake(int slotIdx, int dayOfWeekIdx, int hour, int min) {
+        SharedPreferences.Editor e = sp.edit();
+        if (slotIdx == 0) {
+            // 设为"每天"：清除所有周一到周日的单独计划
+            e.putInt("daily_wake_hour", hour).putInt("daily_wake_min", min);
+            clearAllWeekly(e);
+        } else {
+            // 设置任意一天：清除"每天"计划
+            e.putInt("wake_hour_" + dayOfWeekIdx, hour)
+             .putInt("wake_min_" + dayOfWeekIdx, min);
+            clearDaily(e);
+        }
+        e.apply();
 
-        // 重新计算下一次开机时间并写入 RTC
         ScheduleHelper.applyNextWake(this);
         refreshAllButtons();
-        Toast.makeText(this, DAY_NAMES[dayIdx] + " 开机时间已更新", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this,
+                (slotIdx == 0 ? "每天" : DAY_NAMES[dayOfWeekIdx]) + " 开机时间已更新",
+                Toast.LENGTH_SHORT).show();
     }
 
-    private void saveShutdown(int dayIdx, int hour, int min) {
-        sp.edit()
-                .putInt("shutdown_hour_" + dayIdx, hour)
-                .putInt("shutdown_min_" + dayIdx, min)
-                .apply();
+    private void saveShutdown(int slotIdx, int dayOfWeekIdx, int hour, int min) {
+        SharedPreferences.Editor e = sp.edit();
+        if (slotIdx == 0) {
+            e.putInt("daily_shutdown_hour", hour).putInt("daily_shutdown_min", min);
+            clearAllWeekly(e);
+        } else {
+            e.putInt("shutdown_hour_" + dayOfWeekIdx, hour)
+             .putInt("shutdown_min_" + dayOfWeekIdx, min);
+            clearDaily(e);
+        }
+        e.apply();
 
-        // 重新计算下一次关机时间并调度
         ScheduleHelper.applyNextShutdown(this);
         refreshAllButtons();
-        Toast.makeText(this, DAY_NAMES[dayIdx] + " 关机时间已更新", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this,
+                (slotIdx == 0 ? "每天" : DAY_NAMES[dayOfWeekIdx]) + " 关机时间已更新",
+                Toast.LENGTH_SHORT).show();
+    }
+
+    private void clearAllWeekly(SharedPreferences.Editor e) {
+        for (int i = 0; i < 7; i++) {
+            e.remove("wake_hour_" + i).remove("wake_min_" + i)
+             .remove("shutdown_hour_" + i).remove("shutdown_min_" + i);
+        }
+    }
+
+    private void clearDaily(SharedPreferences.Editor e) {
+        e.remove("daily_wake_hour").remove("daily_wake_min")
+         .remove("daily_shutdown_hour").remove("daily_shutdown_min");
     }
 
     private void refreshAllButtons() {
-        for (int i = 0; i < 7; i++) {
-            int wakeHour = sp.getInt("wake_hour_" + i, -1);
-            int wakeMin = sp.getInt("wake_min_" + i, -1);
-            wakeButtons[i].setText(wakeHour < 0 ? "未设置"
-                    : String.format("%02d:%02d", wakeHour, wakeMin));
+        // 每天
+        int dh = sp.getInt("daily_wake_hour", -1);
+        int dm = sp.getInt("daily_wake_min", -1);
+        wakeButtons[0].setText(dh < 0 ? "未设置（开机）"
+                : String.format("%02d:%02d（开机）", dh, dm));
 
-            int shHour = sp.getInt("shutdown_hour_" + i, -1);
-            int shMin = sp.getInt("shutdown_min_" + i, -1);
-            shutdownButtons[i].setText(shHour < 0 ? "未设置"
-                    : String.format("%02d:%02d", shHour, shMin));
+        int sh = sp.getInt("daily_shutdown_hour", -1);
+        int sm = sp.getInt("daily_shutdown_min", -1);
+        shutdownButtons[0].setText(sh < 0 ? "未设置（关机）"
+                : String.format("%02d:%02d（关机）", sh, sm));
+
+        // 周一~周日
+        for (int i = 0; i < 7; i++) {
+            int wh = sp.getInt("wake_hour_" + i, -1);
+            int wm = sp.getInt("wake_min_" + i, -1);
+            wakeButtons[i + 1].setText(wh < 0 ? "未设置（开机）"
+                    : String.format("%02d:%02d（开机）", wh, wm));
+
+            int shh = sp.getInt("shutdown_hour_" + i, -1);
+            int shm = sp.getInt("shutdown_min_" + i, -1);
+            shutdownButtons[i + 1].setText(shh < 0 ? "未设置（关机）"
+                    : String.format("%02d:%02d（关机）", shh, shm));
         }
     }
 }
