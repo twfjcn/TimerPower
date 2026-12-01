@@ -1,134 +1,117 @@
 package com.example.timerpower;
 
-import android.app.AlarmManager;
-import android.app.PendingIntent;
 import android.app.TimePickerDialog;
-import android.content.Context;
-import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.Build;
 import android.os.Bundle;
-import android.util.Log;
+import android.view.LayoutInflater;
+import android.view.View;
 import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.Toast;
+
 import androidx.appcompat.app.AppCompatActivity;
 
 import java.util.Calendar;
 
 public class MainActivity extends AppCompatActivity {
 
-    private static final String TAG = "TimerPower";
-
-    // RTC 唤醒实测延迟约 1 分钟，写入时提前补偿；后续按实测结果微调此值
-    private static final long RTC_WAKE_COMPENSATION_SECONDS = 60;
+    private static final String[] DAY_NAMES = {"周一", "周二", "周三", "周四", "周五", "周六", "周日"};
 
     private SharedPreferences sp;
-    private AlarmManager alarmManager;
+    private LinearLayout daysContainer;
+    // 保存每行按钮引用，便于刷新
+    private final Button[] wakeButtons = new Button[7];
+    private final Button[] shutdownButtons = new Button[7];
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        sp = getSharedPreferences("timer_power", MODE_PRIVATE);
-        alarmManager = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+        sp = getSharedPreferences(ScheduleHelper.PREFS, MODE_PRIVATE);
+        daysContainer = findViewById(R.id.days_container);
 
-        Button btnWake = findViewById(R.id.btn_wake);
-        Button btnShutdown = findViewById(R.id.btn_shutdown);
+        buildDayRows();
+        refreshAllButtons();
 
-        btnWake.setOnClickListener(v -> showTimePicker(true));
-        btnShutdown.setOnClickListener(v -> showTimePicker(false));
-
-        refreshButtons();
+        // 打开 App 时刷新一次下一次调度，避免上次运行后被系统清掉
+        ScheduleHelper.applyNextWake(this);
+        ScheduleHelper.applyNextShutdown(this);
     }
 
-    private void showTimePicker(boolean isWake) {
-        Calendar now = Calendar.getInstance();
+    private void buildDayRows() {
+        LayoutInflater inflater = LayoutInflater.from(this);
+        for (int i = 0; i < 7; i++) {
+            View row = inflater.inflate(R.layout.item_day, daysContainer, false);
+            ((TextView) row.findViewById(R.id.day_label)).setText(DAY_NAMES[i]);
+
+            final int idx = i;
+            Button btnWake = row.findViewById(R.id.btn_wake);
+            Button btnShutdown = row.findViewById(R.id.btn_shutdown);
+
+            btnWake.setOnClickListener(v -> showTimePicker(true, idx));
+            btnShutdown.setOnClickListener(v -> showTimePicker(false, idx));
+
+            wakeButtons[i] = btnWake;
+            shutdownButtons[i] = btnShutdown;
+
+            daysContainer.addView(row);
+        }
+    }
+
+    private void showTimePicker(boolean isWake, int dayIdx) {
+        int initHour = sp.getInt((isWake ? "wake_hour_" : "shutdown_hour_") + dayIdx,
+                Calendar.getInstance().get(Calendar.HOUR_OF_DAY));
+        int initMin = sp.getInt((isWake ? "wake_min_" : "shutdown_min_") + dayIdx, 0);
+
         TimePickerDialog dialog = new TimePickerDialog(this, (view, hour, min) -> {
             if (isWake) {
-                saveAndApplyWake(hour, min);
+                saveWake(dayIdx, hour, min);
             } else {
-                saveAndApplyShutdown(hour, min);
+                saveShutdown(dayIdx, hour, min);
             }
-        }, now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE), true);
-        // 弹窗标题直接写明是哪一个时间，避免选错
-        dialog.setTitle(isWake ? "选择开机时间" : "选择关机时间");
+        }, initHour, initMin, true);
+
+        dialog.setTitle((isWake ? "设置开机时间 · " : "设置关机时间 · ") + DAY_NAMES[dayIdx]);
         dialog.show();
     }
 
-    private void saveAndApplyWake(int hour, int min) {
-        sp.edit().putInt("wake_hour", hour).putInt("wake_min", min).apply();
+    private void saveWake(int dayIdx, int hour, int min) {
+        sp.edit()
+                .putInt("wake_hour_" + dayIdx, hour)
+                .putInt("wake_min_" + dayIdx, min)
+                .apply();
 
-        long trigger = nextTriggerMillis(hour, min);
-        long timestampSeconds = trigger / 1000;
-
-        // 补偿：提前 60 秒写入，抵消 RTC 唤醒延迟
-        long compensated = timestampSeconds - RTC_WAKE_COMPENSATION_SECONDS;
-
-        // 保护：补偿后必须仍是未来时间，否则跳过补偿，避免写入过去时间戳
-        long nowSeconds = System.currentTimeMillis() / 1000;
-        if (compensated > nowSeconds) {
-            timestampSeconds = compensated;
-        } else {
-            Log.w(TAG, "补偿后时间已过去，跳过补偿，使用原始时间戳");
-        }
-
-        boolean ok = RtcHelper.setRtcWake(timestampSeconds);
-        if (ok) {
-            Toast.makeText(this, "开机时间已写入 RTC", Toast.LENGTH_SHORT).show();
-        } else {
-            Toast.makeText(this, "写入 RTC 失败，请确认 root 权限和节点路径", Toast.LENGTH_LONG).show();
-        }
-        refreshButtons();
+        // 重新计算下一次开机时间并写入 RTC
+        ScheduleHelper.applyNextWake(this);
+        refreshAllButtons();
+        Toast.makeText(this, DAY_NAMES[dayIdx] + " 开机时间已更新", Toast.LENGTH_SHORT).show();
     }
 
-    private void saveAndApplyShutdown(int hour, int min) {
-        sp.edit().putInt("shutdown_hour", hour).putInt("shutdown_min", min).apply();
-        long trigger = nextTriggerMillis(hour, min);
-        scheduleShutdownAlarm(trigger);
-        refreshButtons();
-        Toast.makeText(this, "关机时间已设置", Toast.LENGTH_SHORT).show();
+    private void saveShutdown(int dayIdx, int hour, int min) {
+        sp.edit()
+                .putInt("shutdown_hour_" + dayIdx, hour)
+                .putInt("shutdown_min_" + dayIdx, min)
+                .apply();
+
+        // 重新计算下一次关机时间并调度
+        ScheduleHelper.applyNextShutdown(this);
+        refreshAllButtons();
+        Toast.makeText(this, DAY_NAMES[dayIdx] + " 关机时间已更新", Toast.LENGTH_SHORT).show();
     }
 
-    private void scheduleShutdownAlarm(long triggerAtMillis) {
-        Intent intent = new Intent(this, ShutdownReceiver.class);
-        PendingIntent pi = PendingIntent.getBroadcast(this, 1001, intent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    private void refreshAllButtons() {
+        for (int i = 0; i < 7; i++) {
+            int wakeHour = sp.getInt("wake_hour_" + i, -1);
+            int wakeMin = sp.getInt("wake_min_" + i, -1);
+            wakeButtons[i].setText(wakeHour < 0 ? "未设置"
+                    : String.format("%02d:%02d", wakeHour, wakeMin));
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            alarmManager.setExactAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP, triggerAtMillis, pi);
-        } else {
-            alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerAtMillis, pi);
-        }
-    }
-
-    private long nextTriggerMillis(int hour, int min) {
-        Calendar cal = Calendar.getInstance();
-        cal.set(Calendar.HOUR_OF_DAY, hour);
-        cal.set(Calendar.MINUTE, min);
-        cal.set(Calendar.SECOND, 0);
-        cal.set(Calendar.MILLISECOND, 0);
-        if (cal.getTimeInMillis() <= System.currentTimeMillis()) {
-            cal.add(Calendar.DAY_OF_MONTH, 1);
-        }
-        return cal.getTimeInMillis();
-    }
-
-    private void refreshButtons() {
-        Button btnWake = findViewById(R.id.btn_wake);
-        Button btnShutdown = findViewById(R.id.btn_shutdown);
-        updateButtonText(btnWake, sp.getInt("wake_hour", -1), sp.getInt("wake_min", -1));
-        updateButtonText(btnShutdown, sp.getInt("shutdown_hour", -1), sp.getInt("shutdown_min", -1));
-    }
-
-    private void updateButtonText(Button btn, int hour, int min) {
-        boolean isWake = btn.getId() == R.id.btn_wake;
-        String label = isWake ? "开机时间" : "关机时间";
-        if (hour < 0) {
-            btn.setText(label + "：未设置（点击设置）");
-        } else {
-            btn.setText(String.format("%s：%02d:%02d（点击修改）", label, hour, min));
+            int shHour = sp.getInt("shutdown_hour_" + i, -1);
+            int shMin = sp.getInt("shutdown_min_" + i, -1);
+            shutdownButtons[i].setText(shHour < 0 ? "未设置"
+                    : String.format("%02d:%02d", shHour, shMin));
         }
     }
 }
