@@ -33,61 +33,30 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="精准控制盒子的开机与关机时间"
+                android:text="按周一到周日分别设定开机与关机时间"
                 android:textColor="@color/banner_sub"
                 android:textSize="15sp" />
         </LinearLayout>
 
-        <!-- 内容区 -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:paddingTop="16dp"
+            android:paddingBottom="4dp"
+            android:text="左列 = 开机时间（RTC 唤醒）　右列 = 关机时间（断电）"
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp"
+            android:focusable="false" />
+
+        <!-- 7 天行容器（代码动态填充） -->
         <LinearLayout
+            android:id="@+id/days_container"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="24dp">
+            android:padding="16dp" />
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="20dp"
-                android:text="开机时间 = 到点自动开机（RTC 唤醒）\n关机时间 = 到点自动断电关机"
-                android:textColor="@color/text_secondary"
-                android:textSize="14sp"
-                android:lineSpacingExtra="4dp"
-                android:focusable="false" />
-
-            <Button
-                android:id="@+id/btn_wake"
-                android:layout_width="match_parent"
-                android:layout_height="64dp"
-                android:layout_marginBottom="16dp"
-                android:background="@drawable/btn_wake_bg"
-                android:backgroundTint="@null"
-                android:focusable="true"
-                android:focusableInTouchMode="true"
-                android:nextFocusUp="@id/btn_shutdown"
-                android:nextFocusDown="@id/btn_shutdown"
-                android:text="开机时间：未设置（点击设置）"
-                android:textAllCaps="false"
-                android:textColor="@color/btn_text_selector"
-                android:textSize="18sp"
-                android:textStyle="bold" />
-
-            <Button
-                android:id="@+id/btn_shutdown"
-                android:layout_width="match_parent"
-                android:layout_height="64dp"
-                android:background="@drawable/btn_shutdown_bg"
-                android:backgroundTint="@null"
-                android:focusable="true"
-                android:focusableInTouchMode="true"
-                android:nextFocusUp="@id/btn_wake"
-                android:nextFocusDown="@id/btn_wake"
-                android:text="关机时间：未设置（点击设置）"
-                android:textAllCaps="false"
-                android:textColor="@color/btn_text_selector"
-                android:textSize="18sp"
-                android:textStyle="bold" />
-
-        </LinearLayout>
     </LinearLayout>
 </ScrollView>
