@@ -9,7 +9,7 @@ public class ScheduleHelper {
 
     public static final String PREFS = "timer_power";
 
-    /** 下一次开机时间（Unix 秒）。优先"每天"设置，否则遍历周一~周日。无设置返回 -1。 */
+    /** 下一次开机时间（Unix 秒）。优先"每天"，否则遍历周一~周日。无设置返回 -1。 */
     public static long getNextWakeSeconds(Context ctx) {
         SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         long nowMillis = System.currentTimeMillis();
@@ -52,7 +52,7 @@ public class ScheduleHelper {
         return -1;
     }
 
-    /** 下一次关机时间（毫秒）。优先"每天"设置，否则遍历周一~周日。无设置返回 -1。 */
+    /** 下一次关机时间（毫秒）。优先"每天"，否则遍历周一~周日。无设置返回 -1。 */
     public static long getNextShutdownMillis(Context ctx) {
         SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         long nowMillis = System.currentTimeMillis();
@@ -95,17 +95,20 @@ public class ScheduleHelper {
         return -1;
     }
 
-    public static void applyNextWake(Context ctx) {
+    public static boolean applyNextWake(Context ctx) {
         long seconds = getNextWakeSeconds(ctx);
         if (seconds > 0) {
-            RtcHelper.setRtcWake(seconds);
+            return RtcHelper.setRtcWake(seconds);
         }
+        return false;
     }
 
-    public static void applyNextShutdown(Context ctx) {
+    public static boolean applyNextShutdown(Context ctx) {
         long millis = getNextShutdownMillis(ctx);
         if (millis > 0) {
             AlarmScheduler.scheduleShutdown(ctx, millis);
+            return true;
         }
+        return false;
     }
 }
