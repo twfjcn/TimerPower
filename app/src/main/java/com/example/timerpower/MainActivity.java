@@ -4,6 +4,7 @@ import android.app.TimePickerDialog;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.Button;
@@ -17,6 +18,7 @@ import java.util.Calendar;
 
 public class MainActivity extends AppCompatActivity {
 
+    private static final String TAG = "TimerPower";
     private static final String[] DAY_NAMES = {"周一", "周二", "周三", "周四", "周五", "周六", "周日"};
 
     private SharedPreferences sp;
@@ -39,12 +41,13 @@ public class MainActivity extends AppCompatActivity {
         reapplySchedulesOnLaunch();
     }
 
-    /** 每次打开 App 重新对齐 RTC 和关机闹钟，并检测写入是否成功 */
+    /** 打开 App 时重新对齐 RTC 和关机闹钟 */
     private void reapplySchedulesOnLaunch() {
         long nextWake = ScheduleHelper.getNextWakeSeconds(this);
-        if (nextWake > 0 && !RtcHelper.setRtcWake(nextWake)) {
-            Toast.makeText(this, "RTC 唤醒写入失败，请确认已授予 root 权限",
-                    Toast.LENGTH_LONG).show();
+        Log.i(TAG, "onLaunch nextWake=" + nextWake);
+        if (nextWake > 0) {
+            boolean ok = RtcHelper.setRtcWake(nextWake);
+            Log.i(TAG, "onLaunch setRtcWake -> " + ok);
         }
         if (ScheduleHelper.getNextShutdownMillis(this) > 0) {
             ScheduleHelper.applyNextShutdown(this);
@@ -55,8 +58,7 @@ public class MainActivity extends AppCompatActivity {
         LayoutInflater inflater = LayoutInflater.from(this);
 
         // ===== 第一组：每天 =====
-        TextView dailyHeader = createSectionHeader("每天（统一时间）");
-        daysContainer.addView(dailyHeader);
+        daysContainer.addView(createSectionHeader("每天（统一时间）"));
 
         View dailyRow = inflater.inflate(R.layout.item_day, daysContainer, false);
         ((TextView) dailyRow.findViewById(R.id.day_label)).setText("每天");
@@ -76,7 +78,6 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    /** 分组标题（小号加粗深色文字） */
     private TextView createSectionHeader(String text) {
         TextView tv = new TextView(this);
         tv.setText(text);
@@ -89,13 +90,11 @@ public class MainActivity extends AppCompatActivity {
         return tv;
     }
 
-    /** 分隔块：黑色细线 + 灰色说明文字 */
     private View createSectionDivider(String note) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setFocusable(false);
 
-        // 黑线
         View line = new View(this);
         LinearLayout.LayoutParams lineLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -105,7 +104,6 @@ public class MainActivity extends AppCompatActivity {
         line.setBackgroundColor(0xFF000000);
         line.setFocusable(false);
 
-        // 说明文字
         TextView tv = new TextView(this);
         tv.setText(note);
         tv.setTextSize(12);
@@ -167,7 +165,11 @@ public class MainActivity extends AppCompatActivity {
         }
         e.apply();
 
-        boolean ok = ScheduleHelper.applyNextWake(this);
+        long nextWake = ScheduleHelper.getNextWakeSeconds(this);
+        Log.i(TAG, "saveWake slot=" + slotIdx + " nextWake=" + nextWake);
+        boolean ok = nextWake > 0 && RtcHelper.setRtcWake(nextWake);
+        Log.i(TAG, "saveWake setRtcWake -> " + ok);
+
         refreshAllButtons();
         String label = (slotIdx == 0 ? "每天" : DAY_NAMES[dayOfWeekIdx]) + " 开机时间";
         if (ok) {
@@ -190,7 +192,10 @@ public class MainActivity extends AppCompatActivity {
         }
         e.apply();
 
-        boolean ok = ScheduleHelper.applyNextShutdown(this);
+        long nextShutdown = ScheduleHelper.getNextShutdownMillis(this);
+        Log.i(TAG, "saveShutdown slot=" + slotIdx + " nextShutdown=" + nextShutdown);
+        boolean ok = nextShutdown > 0 && ScheduleHelper.applyNextShutdown(this);
+
         refreshAllButtons();
         String label = (slotIdx == 0 ? "每天" : DAY_NAMES[dayOfWeekIdx]) + " 关机时间";
         Toast.makeText(this, ok ? label + "已设置" : label + "保存失败", Toast.LENGTH_SHORT).show();
@@ -209,7 +214,6 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void refreshAllButtons() {
-        // 每天
         int dh = sp.getInt("daily_wake_hour", -1);
         int dm = sp.getInt("daily_wake_min", -1);
         wakeButtons[0].setText(dh < 0 ? "未设置（开机）"
@@ -220,7 +224,6 @@ public class MainActivity extends AppCompatActivity {
         shutdownButtons[0].setText(sh < 0 ? "未设置（关机）"
                 : String.format("%02d:%02d（关机）", sh, sm));
 
-        // 周一~周日
         for (int i = 0; i < 7; i++) {
             int wh = sp.getInt("wake_hour_" + i, -1);
             int wm = sp.getInt("wake_min_" + i, -1);
