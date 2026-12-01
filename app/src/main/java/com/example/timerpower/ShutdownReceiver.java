@@ -13,7 +13,10 @@ public class ShutdownReceiver extends BroadcastReceiver {
                 PowerManager.PARTIAL_WAKE_LOCK, "TimerPower:Shutdown");
         wl.acquire(10_000);
         try {
-            RtcHelper.shutdown(); // root 执行 reboot -p
+            // 关机前，把“下一次开机时间”写入 RTC
+            ScheduleHelper.applyNextWake(context);
+            // 执行真正的关机
+            RtcHelper.shutdown();
         } finally {
             if (wl.isHeld()) wl.release();
         }
