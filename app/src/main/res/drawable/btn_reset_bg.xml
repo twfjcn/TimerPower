@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- 遥控器聚焦：黄色高亮 + 金色描边 -->
+    <item android:state_focused="true">
+        <shape>
+            <solid android:color="#FFC107" />
+            <corners android:radius="16dp" />
+            <stroke android:width="3dp" android:color="#FF8F00" />
+        </shape>
+    </item>
+
+    <!-- 按下：浅灰 -->
+    <item android:state_pressed="true">
+        <shape>
+            <solid android:color="#90A4AE" />
+            <corners android:radius="16dp" />
+        </shape>
+    </item>
+
+    <!-- 默认：深灰 -->
+    <item>
+        <shape>
+            <solid android:color="#546E7A" />
+            <corners android:radius="16dp" />
+        </shape>
+    </item>
+</selector>
