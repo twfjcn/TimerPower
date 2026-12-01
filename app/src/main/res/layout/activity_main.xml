@@ -67,7 +67,28 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="16dp" />
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingTop="16dp" />
+
+        <!-- 清除重置按钮 -->
+        <Button
+            android:id="@+id/btn_reset"
+            android:layout_width="match_parent"
+            android:layout_height="58dp"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginTop="28dp"
+            android:layout_marginBottom="24dp"
+            android:background="@drawable/btn_reset_bg"
+            android:backgroundTint="@null"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:text="清除全部定时设置"
+            android:textAllCaps="false"
+            android:textColor="@color/btn_text_selector"
+            android:textSize="16sp"
+            android:textStyle="bold" />
 
     </LinearLayout>
 </ScrollView>
