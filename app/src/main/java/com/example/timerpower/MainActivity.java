@@ -1,5 +1,6 @@
 package com.example.timerpower;
 
+import android.app.AlertDialog;
 import android.app.TimePickerDialog;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
@@ -38,7 +39,51 @@ public class MainActivity extends AppCompatActivity {
 
         buildRows();
         refreshAllButtons();
+        setupResetButton();
         reapplySchedulesOnLaunch();
+    }
+
+    /** 重置按钮：二次确认后清除所有设置、取消关机闹钟、清除 RTC 唤醒 */
+    private void setupResetButton() {
+        Button btnReset = findViewById(R.id.btn_reset);
+
+        // 周日行向下焦点 → 重置按钮
+        if (wakeButtons[7] != null) {
+            wakeButtons[7].setNextFocusDownId(R.id.btn_reset);
+        }
+        if (shutdownButtons[7] != null) {
+            shutdownButtons[7].setNextFocusDownId(R.id.btn_reset);
+        }
+
+        btnReset.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle("清除全部定时设置")
+                .setMessage("将删除「每天」和「周一~周日」的所有开机/关机时间，并取消已调度的关机闹钟与 RTC 唤醒。确定继续？")
+                .setPositiveButton("清除", (d, w) -> resetAll())
+                .setNegativeButton("取消", null)
+                .show());
+    }
+
+    private void resetAll() {
+        // 1. 清除 SharedPreferences 中的所有定时键
+        sp.edit().clear().apply();
+
+        // 2. 取消已调度的关机闹钟
+        AlarmScheduler.cancelShutdown(this);
+
+        // 3. 清除 RTC wakealarm
+        boolean rtcOk = RtcHelper.clearRtcWake();
+        Log.i(TAG, "resetAll clearRtcWake -> " + rtcOk);
+
+        // 4. 刷新按钮文字
+        refreshAllButtons();
+
+        // 5. 提示
+        if (rtcOk) {
+            Toast.makeText(this, "已清除全部定时设置", Toast.LENGTH_SHORT).show();
+        } else {
+            Toast.makeText(this, "本地设置已清除，但 RTC 清除失败，请检查 root 权限",
+                    Toast.LENGTH_LONG).show();
+        }
     }
 
     /** 打开 App 时重新对齐 RTC 和关机闹钟 */
