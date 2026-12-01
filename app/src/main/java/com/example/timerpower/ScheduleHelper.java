@@ -2,11 +2,13 @@ package com.example.timerpower;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.util.Log;
 
 import java.util.Calendar;
 
 public class ScheduleHelper {
 
+    private static final String TAG = "TimerPower";
     public static final String PREFS = "timer_power";
 
     /** 下一次开机时间（Unix 秒）。优先"每天"，否则遍历周一~周日。无设置返回 -1。 */
@@ -23,11 +25,13 @@ public class ScheduleHelper {
             cal.set(Calendar.SECOND, 0);
             cal.set(Calendar.MILLISECOND, 0);
             long t = cal.getTimeInMillis();
-            if (t <= nowMillis + 60_000) {
+            if (t <= nowMillis) {
                 cal.add(Calendar.DAY_OF_MONTH, 1);
                 t = cal.getTimeInMillis();
             }
-            return t / 1000;
+            long sec = t / 1000;
+            Log.i(TAG, "next wake(daily)=" + sec);
+            return sec;
         }
 
         for (int i = 0; i < 8; i++) {
@@ -45,8 +49,10 @@ public class ScheduleHelper {
             cal.set(Calendar.MILLISECOND, 0);
 
             long t = cal.getTimeInMillis();
-            if (t > nowMillis + 60_000) {
-                return t / 1000;
+            if (t > nowMillis) {
+                long sec = t / 1000;
+                Log.i(TAG, "next wake(weekly idx=" + idx + ")=" + sec);
+                return sec;
             }
         }
         return -1;
@@ -66,10 +72,11 @@ public class ScheduleHelper {
             cal.set(Calendar.SECOND, 0);
             cal.set(Calendar.MILLISECOND, 0);
             long t = cal.getTimeInMillis();
-            if (t <= nowMillis + 60_000) {
+            if (t <= nowMillis) {
                 cal.add(Calendar.DAY_OF_MONTH, 1);
                 t = cal.getTimeInMillis();
             }
+            Log.i(TAG, "next shutdown(daily)=" + t);
             return t;
         }
 
@@ -88,7 +95,8 @@ public class ScheduleHelper {
             cal.set(Calendar.MILLISECOND, 0);
 
             long t = cal.getTimeInMillis();
-            if (t > nowMillis + 60_000) {
+            if (t > nowMillis) {
+                Log.i(TAG, "next shutdown(weekly idx=" + idx + ")=" + t);
                 return t;
             }
         }
