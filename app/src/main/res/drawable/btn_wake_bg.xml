@@ -1,8 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <gradient
-        android:startColor="#43A047"
-        android:endColor="#66BB6A"
-        android:angle="0" />
-    <corners android:radius="16dp" />
-</shape>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- 遥控器聚焦：黄色高亮 + 金色描边 -->
+    <item android:state_focused="true">
+        <shape>
+            <solid android:color="#FFC107" />
+            <corners android:radius="16dp" />
+            <stroke android:width="3dp" android:color="#FF8F00" />
+        </shape>
+    </item>
+
+    <!-- 按下：浅黄 -->
+    <item android:state_pressed="true">
+        <shape>
+            <solid android:color="#FFF59D" />
+            <corners android:radius="16dp" />
+        </shape>
+    </item>
+
+    <!-- 默认：绿色渐变 -->
+    <item>
+        <shape>
+            <gradient
+                android:startColor="#43A047"
+                android:endColor="#66BB6A"
+                android:angle="0" />
+            <corners android:radius="16dp" />
+        </shape>
+    </item>
+</selector>
