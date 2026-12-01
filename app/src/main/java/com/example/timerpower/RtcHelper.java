@@ -1,26 +1,39 @@
 package com.example.timerpower;
 
+import android.util.Log;
+
 import java.io.DataOutputStream;
 import java.io.IOException;
 
 public class RtcHelper {
 
-    // 写入 RTC 唤醒时间（Unix 时间戳，单位：秒）
+    private static final String TAG = "TimerPower";
+
+    /** 写入 RTC 唤醒时间（Unix 时间戳，秒），并确保唤醒使能 */
     public static boolean setRtcWake(long timestampSeconds) {
-        String cmd = "echo 0 > /sys/class/rtc/rtc0/wakealarm\n" +
-                "echo " + timestampSeconds + " > /sys/class/rtc/rtc0/wakealarm\n" +
-                "echo enabled > /sys/class/rtc/rtc0/device/power/wakeup\n";
+        String cmd =
+                "RTC=/sys/class/rtc/rtc0; " +
+                "[ -f \"$RTC/wakealarm\" ] || RTC=/sys/class/rtc/rtc1; " +
+                "[ -f \"$RTC/wakealarm\" ] || { echo 'no wakealarm node'; exit 1; }; " +
+                "echo 0 > $RTC/wakealarm; " +
+                "echo " + timestampSeconds + " > $RTC/wakealarm; " +
+                "echo enabled > $RTC/device/power/wakeup 2>/dev/null";
         return execSu(cmd);
     }
 
-    // 执行真正的关机（root）
+    /** 真正关机（root） */
     public static boolean shutdown() {
         return execSu("reboot -p\n");
     }
 
-    // 清除 RTC 唤醒（可选，避免冲突）
+    /** 清除 RTC 唤醒闹钟 */
     public static boolean clearRtcWake() {
-        return execSu("echo 0 > /sys/class/rtc/rtc0/wakealarm\n");
+        String cmd =
+                "RTC=/sys/class/rtc/rtc0; " +
+                "[ -f \"$RTC/wakealarm\" ] || RTC=/sys/class/rtc/rtc1; " +
+                "[ -f \"$RTC/wakealarm\" ] || exit 1; " +
+                "echo 0 > $RTC/wakealarm";
+        return execSu(cmd);
     }
 
     private static boolean execSu(String command) {
@@ -29,13 +42,15 @@ public class RtcHelper {
         try {
             process = Runtime.getRuntime().exec("su");
             os = new DataOutputStream(process.getOutputStream());
-            os.writeBytes(command);
+            os.writeBytes(command + "\n");
             os.writeBytes("exit\n");
             os.flush();
             process.waitFor();
-            return process.exitValue() == 0;
+            int code = process.exitValue();
+            Log.i(TAG, "execSu code=" + code + " cmd=" + command);
+            return code == 0;
         } catch (IOException | InterruptedException e) {
-            e.printStackTrace();
+            Log.e(TAG, "execSu 异常", e);
             return false;
         } finally {
             try { if (os != null) os.close(); } catch (IOException ignored) {}
