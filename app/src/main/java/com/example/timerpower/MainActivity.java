@@ -2,6 +2,7 @@ package com.example.timerpower;
 
 import android.app.TimePickerDialog;
 import android.content.SharedPreferences;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -53,19 +54,69 @@ public class MainActivity extends AppCompatActivity {
     private void buildRows() {
         LayoutInflater inflater = LayoutInflater.from(this);
 
-        // 每天（slot 0）
+        // ===== 第一组：每天 =====
+        TextView dailyHeader = createSectionHeader("每天（统一时间）");
+        daysContainer.addView(dailyHeader);
+
         View dailyRow = inflater.inflate(R.layout.item_day, daysContainer, false);
         ((TextView) dailyRow.findViewById(R.id.day_label)).setText("每天");
         bindRow(dailyRow, 0, -1);
         daysContainer.addView(dailyRow);
 
-        // 周一~周日（slot 1..7）
+        // ===== 分隔黑线 + 说明 =====
+        daysContainer.addView(createSectionDivider(
+                "按周单独设置（与「每天」互斥，设置后「每天」会被清空）"));
+
+        // ===== 第二组：周一~周日 =====
         for (int i = 0; i < 7; i++) {
             View row = inflater.inflate(R.layout.item_day, daysContainer, false);
             ((TextView) row.findViewById(R.id.day_label)).setText(DAY_NAMES[i]);
             bindRow(row, i + 1, i);
             daysContainer.addView(row);
         }
+    }
+
+    /** 分组标题（小号加粗深色文字） */
+    private TextView createSectionHeader(String text) {
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextSize(13);
+        tv.setTextColor(0xFF37474F);
+        tv.setTypeface(null, Typeface.BOLD);
+        tv.setFocusable(false);
+        int pad = (int) (getResources().getDisplayMetrics().density * 6);
+        tv.setPadding(0, pad, 0, pad);
+        return tv;
+    }
+
+    /** 分隔块：黑色细线 + 灰色说明文字 */
+    private View createSectionDivider(String note) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setFocusable(false);
+
+        // 黑线
+        View line = new View(this);
+        LinearLayout.LayoutParams lineLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                (int) getResources().getDisplayMetrics().density);
+        lineLp.topMargin = (int) (getResources().getDisplayMetrics().density * 12);
+        line.setLayoutParams(lineLp);
+        line.setBackgroundColor(0xFF000000);
+        line.setFocusable(false);
+
+        // 说明文字
+        TextView tv = new TextView(this);
+        tv.setText(note);
+        tv.setTextSize(12);
+        tv.setTextColor(0xFF757575);
+        tv.setFocusable(false);
+        int pad = (int) (getResources().getDisplayMetrics().density * 6);
+        tv.setPadding(0, pad, 0, pad);
+
+        box.addView(line);
+        box.addView(tv);
+        return box;
     }
 
     private void bindRow(View row, int slotIdx, int dayOfWeekIdx) {
