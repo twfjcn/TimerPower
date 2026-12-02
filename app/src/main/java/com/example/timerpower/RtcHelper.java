@@ -12,12 +12,12 @@ public class RtcHelper {
     private static final String TAG = "TimerPower";
 
     /**
-     * 系统关机命令。
-     * svc power shutdown 直接调用 Android PowerManager 服务，比 am start 权限限制少，
-     * 且走框架层电源管理，避免 reboot -p 的内核直接断电路径。
-     * 备选（如果 svc 不可用）："input keyevent 26" 或回退 "reboot -p"。
+     * 进入 suspend-to-RAM 睡眠。
+     * 不再使用 reboot -p / svc power shutdown / am start，
+     * 避免 Amlogic 固件（BL301）在关机路径上的异常唤醒缺陷。
+     * 主界面仍显示“关机时间”，但底层是睡眠，靠 RTC 唤醒。
      */
-    private static final String SHUTDOWN_CMD = "svc power shutdown";
+    private static final String SUSPEND_CMD = "echo mem > /sys/power/state";
 
     /** 写入 RTC 唤醒时间（Unix 秒），供 MainActivity / BootReceiver 使用。写完立即返回。 */
     public static boolean setRtcWake(long timestampSeconds) {
@@ -34,31 +34,31 @@ public class RtcHelper {
     }
 
     /**
-     * 一次 su 调用完成：写 RTC 唤醒 → sleep 1 等待持久化 → 请求系统关机。
-     * wakeSeconds <= 0 时仅请求关机。
+     * 一次 su 调用完成：写 RTC 唤醒 → sleep 1 等待持久化 → 进入 suspend-to-RAM。
+     * wakeSeconds <= 0 时仅进入睡眠（需手动按键唤醒）。
      */
     public static boolean shutdownWithWake(long wakeSeconds) {
         String cmd;
         if (wakeSeconds > 0) {
             cmd = "RTC=/sys/class/rtc/rtc0; " +
                   "[ -f \"$RTC/wakealarm\" ] || RTC=/sys/class/rtc/rtc1; " +
-                  "[ -f \"$RTC/wakealarm\" ] || { " + SHUTDOWN_CMD + "; exit 0; }; " +
+                  "[ -f \"$RTC/wakealarm\" ] || { " + SUSPEND_CMD + "; exit 0; }; " +
                   "echo 0 > $RTC/wakealarm; " +
                   "echo " + wakeSeconds + " > $RTC/wakealarm; " +
                   "echo enabled > $RTC/device/power/wakeup 2>/dev/null; " +
                   "sleep 1; " +
-                  SHUTDOWN_CMD;
+                  SUSPEND_CMD;
         } else {
-            cmd = SHUTDOWN_CMD;
+            cmd = SUSPEND_CMD;
         }
         boolean ok = execSu(cmd);
-        Log.i(TAG, "shutdownWithWake(" + wakeSeconds + ") -> " + ok);
+        Log.i(TAG, "shutdownWithWake(" + wakeSeconds + ") [suspend mem] -> " + ok);
         return ok;
     }
 
-    /** 单独关机（保留兼容，同样走系统关机流程） */
+    /** 单独触发睡眠（保留兼容旧调用，行为与 shutdownWithWake(0) 一致） */
     public static boolean shutdown() {
-        return execSu(SHUTDOWN_CMD);
+        return execSu(SUSPEND_CMD);
     }
 
     public static boolean clearRtcWake() {
@@ -72,7 +72,7 @@ public class RtcHelper {
 
     /**
      * 执行 su 命令，并把 stdout/stderr 都写入日志，
-     * 便于在 adb logcat -s TimerPower 中看到 svc / am 的真实报错。
+     * 便于在 adb logcat -s TimerPower 中看到真实报错。
      */
     private static boolean execSu(String command) {
         Process process = null;
