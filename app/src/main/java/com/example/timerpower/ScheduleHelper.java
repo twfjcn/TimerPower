@@ -11,10 +11,10 @@ public class ScheduleHelper {
     private static final String TAG = "TimerPower";
     public static final String PREFS = "timer_power";
 
-    /** 下一次开机时间（Unix 秒）。优先"每天"，否则遍历周一~周日。无设置返回 -1。 */
-    public static long getNextWakeSeconds(Context ctx) {
+    /** 下一次开机时间（毫秒），用于 AlarmManager 调度 reboot */
+    public static long getNextWakeMillis(Context ctx) {
         SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        long nowMillis = System.currentTimeMillis();
+        long now = System.currentTimeMillis();
 
         int dailyHour = sp.getInt("daily_wake_hour", -1);
         if (dailyHour >= 0) {
@@ -25,13 +25,12 @@ public class ScheduleHelper {
             cal.set(Calendar.SECOND, 0);
             cal.set(Calendar.MILLISECOND, 0);
             long t = cal.getTimeInMillis();
-            if (t <= nowMillis) {
+            if (t <= now) {
                 cal.add(Calendar.DAY_OF_MONTH, 1);
                 t = cal.getTimeInMillis();
             }
-            long sec = t / 1000;
-            Log.i(TAG, "next wake(daily)=" + sec);
-            return sec;
+            Log.i(TAG, "next wake(daily)=" + t);
+            return t;
         }
 
         for (int i = 0; i < 8; i++) {
@@ -49,19 +48,18 @@ public class ScheduleHelper {
             cal.set(Calendar.MILLISECOND, 0);
 
             long t = cal.getTimeInMillis();
-            if (t > nowMillis) {
-                long sec = t / 1000;
-                Log.i(TAG, "next wake(weekly idx=" + idx + ")=" + sec);
-                return sec;
+            if (t > now) {
+                Log.i(TAG, "next wake(weekly idx=" + idx + ")=" + t);
+                return t;
             }
         }
         return -1;
     }
 
-    /** 下一次关机时间（毫秒）。优先"每天"，否则遍历周一~周日。无设置返回 -1。 */
+    /** 下一次关机时间（毫秒），用于 AlarmManager 调度 standby */
     public static long getNextShutdownMillis(Context ctx) {
         SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        long nowMillis = System.currentTimeMillis();
+        long now = System.currentTimeMillis();
 
         int dailyHour = sp.getInt("daily_shutdown_hour", -1);
         if (dailyHour >= 0) {
@@ -72,7 +70,7 @@ public class ScheduleHelper {
             cal.set(Calendar.SECOND, 0);
             cal.set(Calendar.MILLISECOND, 0);
             long t = cal.getTimeInMillis();
-            if (t <= nowMillis) {
+            if (t <= now) {
                 cal.add(Calendar.DAY_OF_MONTH, 1);
                 t = cal.getTimeInMillis();
             }
@@ -95,7 +93,7 @@ public class ScheduleHelper {
             cal.set(Calendar.MILLISECOND, 0);
 
             long t = cal.getTimeInMillis();
-            if (t > nowMillis) {
+            if (t > now) {
                 Log.i(TAG, "next shutdown(weekly idx=" + idx + ")=" + t);
                 return t;
             }
@@ -104,9 +102,10 @@ public class ScheduleHelper {
     }
 
     public static boolean applyNextWake(Context ctx) {
-        long seconds = getNextWakeSeconds(ctx);
-        if (seconds > 0) {
-            return RtcHelper.setRtcWake(seconds);
+        long millis = getNextWakeMillis(ctx);
+        if (millis > 0) {
+            AlarmScheduler.scheduleWake(ctx, millis);
+            return true;
         }
         return false;
     }
