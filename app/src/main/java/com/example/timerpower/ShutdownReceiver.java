@@ -10,12 +10,14 @@ public class ShutdownReceiver extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
         PowerManager.WakeLock wl = pm.newWakeLock(
-                PowerManager.PARTIAL_WAKE_LOCK, "TimerPower:Shutdown");
+                PowerManager.PARTIAL_WAKE_LOCK, "TimerPower:Standby");
         wl.acquire(10_000);
         try {
-            long wakeSeconds = ScheduleHelper.getNextWakeSeconds(context);
-            // 一次 su 完成：写 RTC + sleep 1 + 关机
-            RtcHelper.shutdownWithWake(wakeSeconds);
+            // 模拟遥控器电源键：关闭屏幕/待机，系统保持运行
+            RtcHelper.standby();
+            // 调度下一次关机 + 开机
+            ScheduleHelper.applyNextShutdown(context);
+            ScheduleHelper.applyNextWake(context);
         } finally {
             if (wl.isHeld()) wl.release();
         }
