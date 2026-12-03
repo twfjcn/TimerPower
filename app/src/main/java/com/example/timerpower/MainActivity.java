@@ -20,12 +20,13 @@ import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
 
-    private List<ScheduleItem> scheduleList;   // 全部计划
-    private List<ScheduleItem> displayList;    // 当前过滤后展示的计划
+    private List<ScheduleItem> scheduleList;
+    private List<ScheduleItem> displayList;
     private ScheduleAdapter adapter;
     private ListView listView;
     private TextView tvNextInfo;
-    private int filterType = 0; // 0=当前(全部), 1=每天, 2~8=周一~周日
+    private int filterType = 0;
+    private int lastFocusedFilterId = R.id.rb_cur; // 记录最后聚焦的筛选按钮ID
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -43,7 +44,6 @@ public class MainActivity extends AppCompatActivity {
         setupListActions();
     }
 
-    /** 设置顶部筛选栏的焦点监听：焦点移动即刷新列表 */
     private void setupFilter() {
         int[] rbIds = {R.id.rb_cur, R.id.rb_daily, R.id.rb_mon, R.id.rb_tue, R.id.rb_wed, R.id.rb_thu, R.id.rb_fri, R.id.rb_sat, R.id.rb_sun};
         for (int i = 0; i < rbIds.length; i++) {
@@ -51,6 +51,8 @@ public class MainActivity extends AppCompatActivity {
             RadioButton rb = findViewById(rbIds[i]);
             rb.setOnFocusChangeListener((v, hasFocus) -> {
                 if (hasFocus) {
+                    // 记录当前获得焦点的按钮ID
+                    lastFocusedFilterId = rb.getId();
                     rb.setChecked(true);
                     filterType = type;
                     refreshList();
@@ -59,7 +61,6 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    /** 列表项操作：长按确认键删除 */
     private void setupListActions() {
         listView.setOnItemLongClickListener((parent, view, position, id) -> {
             showDeleteDialog(position);
@@ -67,18 +68,37 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    /** 全局按键拦截：处理遥控器菜单键 */
+    /** 
+     * 拦截按键事件：
+     * 1. 菜单键删除计划
+     * 2. 从列表第一项按上键时，强制回到记录的那个筛选按钮
+     */
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         if (event.getAction() == KeyEvent.ACTION_DOWN) {
+            // 处理菜单键删除
             if (event.getKeyCode() == KeyEvent.KEYCODE_MENU) {
                 View focusedView = getCurrentFocus();
-                // 判断当前焦点是否在 ListView 的某个子项上
                 if (focusedView != null && focusedView.getParent() == listView) {
                     int pos = listView.getPositionForView(focusedView);
                     if (pos != ListView.INVALID_POSITION) {
                         showDeleteDialog(pos);
                         return true;
+                    }
+                }
+            }
+            
+            // 处理列表最上方按上键回到原处
+            if (event.getKeyCode() == KeyEvent.KEYCODE_DPAD_UP) {
+                View currentFocus = getCurrentFocus();
+                if (currentFocus != null && currentFocus.getParent() == listView) {
+                    int pos = listView.getPositionForView(currentFocus);
+                    if (pos == 0) { // 如果当前焦点在列表的第一项
+                        View target = findViewById(lastFocusedFilterId);
+                        if (target != null) {
+                            target.requestFocus();
+                            return true; // 拦截事件，直接跳到原筛选按钮
+                        }
                     }
                 }
             }
@@ -169,7 +189,7 @@ public class MainActivity extends AppCompatActivity {
             view.findViewById(R.id.cb_sun)
         };
 
-        // --- 加减按钮逻辑 ---
+        // 加减按钮逻辑
         view.findViewById(R.id.btn_wake_h_plus).setOnClickListener(v -> {
             wakeTime[0] = (wakeTime[0] + 1) % 24;
             tvWakeH.setText(String.format("%02d", wakeTime[0]));
@@ -204,7 +224,6 @@ public class MainActivity extends AppCompatActivity {
             tvShutM.setText(String.format("%02d", shutTime[1]));
         });
 
-        // 每天勾选联动
         cbDaily.setOnCheckedChangeListener((btn, checked) -> {
             for (CheckBox cb : dayCbs) {
                 cb.setEnabled(!checked);
