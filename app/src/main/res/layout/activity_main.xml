@@ -6,18 +6,38 @@
     android:orientation="vertical"
     android:padding="16dp">
 
-    <!-- 信息栏 -->
-    <TextView
-        android:id="@+id/tv_next_info"
+    <!-- 信息栏与重置按钮 -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#FFFFFF"
-        android:elevation="2dp"
-        android:padding="16dp"
-        android:text="将执行的开关机信息:\n关机: 无\n开机: 无"
-        android:textColor="#333333"
-        android:textSize="16sp"
-        android:textStyle="bold" />
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:id="@+id/tv_next_info"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:background="#FFFFFF"
+            android:elevation="2dp"
+            android:padding="16dp"
+            android:text="将执行的开关机信息:\n关机: 无\n开机: 无"
+            android:textColor="#333333"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_reset"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:layout_marginStart="12dp"
+            android:background="@drawable/btn_shutdown_bg"
+            android:backgroundTint="@null"
+            android:text="重置\n计划"
+            android:textColor="#FFFFFF"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 
     <!-- 筛选栏 -->
     <HorizontalScrollView
@@ -32,15 +52,15 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal">
 
-            <RadioButton android:id="@+id/rb_cur" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="当前" android:checked="true" android:button="@null" android:background="@drawable/selector_radio_bg" android:paddingHorizontal="16dp" android:paddingVertical="8dp" android:layout_marginEnd="8dp"/>
-            <RadioButton android:id="@+id/rb_daily" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="每天" android:button="@null" android:background="@drawable/selector_radio_bg" android:paddingHorizontal="16dp" android:paddingVertical="8dp" android:layout_marginEnd="8dp"/>
-            <RadioButton android:id="@+id/rb_mon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="周一" android:button="@null" android:background="@drawable/selector_radio_bg" android:paddingHorizontal="16dp" android:paddingVertical="8dp" android:layout_marginEnd="8dp"/>
-            <RadioButton android:id="@+id/rb_tue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="周二" android:button="@null" android:background="@drawable/selector_radio_bg" android:paddingHorizontal="16dp" android:paddingVertical="8dp" android:layout_marginEnd="8dp"/>
-            <RadioButton android:id="@+id/rb_wed" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="周三" android:button="@null" android:background="@drawable/selector_radio_bg" android:paddingHorizontal="16dp" android:paddingVertical="8dp" android:layout_marginEnd="8dp"/>
-            <RadioButton android:id="@+id/rb_thu" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="周四" android:button="@null" android:background="@drawable/selector_radio_bg" android:paddingHorizontal="16dp" android:paddingVertical="8dp" android:layout_marginEnd="8dp"/>
-            <RadioButton android:id="@+id/rb_fri" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="周五" android:button="@null" android:background="@drawable/selector_radio_bg" android:paddingHorizontal="16dp" android:paddingVertical="8dp" android:layout_marginEnd="8dp"/>
-            <RadioButton android:id="@+id/rb_sat" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="周六" android:button="@null" android:background="@drawable/selector_radio_bg" android:paddingHorizontal="16dp" android:paddingVertical="8dp" android:layout_marginEnd="8dp"/>
-            <RadioButton android:id="@+id/rb_sun" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="周日" android:button="@null" android:background="@drawable/selector_radio_bg" android:paddingHorizontal="16dp" android:paddingVertical="8dp"/>
+            <RadioButton android:id="@+id/rb_cur" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="当前" android:checked="true" android:button="@null" android:background="@drawable/selector_radio_bg" android:paddingHorizontal="16dp" android:paddingVertical="8dp" android:layout_marginEnd="8dp" android:textColor="#333333"/>
+            <RadioButton android:id="@+id/rb_daily" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="每天" android:button="@null" android:background="@drawable/selector_radio_bg" android:paddingHorizontal="16dp" android:paddingVertical="8dp" android:layout_marginEnd="8dp" android:textColor="#333333"/>
+            <RadioButton android:id="@+id/rb_mon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="周一" android:button="@null" android:background="@drawable/selector_radio_bg" android:paddingHorizontal="16dp" android:paddingVertical="8dp" android:layout_marginEnd="8dp" android:textColor="#333333"/>
+            <RadioButton android:id="@+id/rb_tue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="周二" android:button="@null" android:background="@drawable/selector_radio_bg" android:paddingHorizontal="16dp" android:paddingVertical="8dp" android:layout_marginEnd="8dp" android:textColor="#333333"/>
+            <RadioButton android:id="@+id/rb_wed" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="周三" android:button="@null" android:background="@drawable/selector_radio_bg" android:paddingHorizontal="16dp" android:paddingVertical="8dp" android:layout_marginEnd="8dp" android:textColor="#333333"/>
+            <RadioButton android:id="@+id/rb_thu" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="周四" android:button="@null" android:background="@drawable/selector_radio_bg" android:paddingHorizontal="16dp" android:paddingVertical="8dp" android:layout_marginEnd="8dp" android:textColor="#333333"/>
+            <RadioButton android:id="@+id/rb_fri" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="周五" android:button="@null" android:background="@drawable/selector_radio_bg" android:paddingHorizontal="16dp" android:paddingVertical="8dp" android:layout_marginEnd="8dp" android:textColor="#333333"/>
+            <RadioButton android:id="@+id/rb_sat" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="周六" android:button="@null" android:background="@drawable/selector_radio_bg" android:paddingHorizontal="16dp" android:paddingVertical="8dp" android:layout_marginEnd="8dp" android:textColor="#333333"/>
+            <RadioButton android:id="@+id/rb_sun" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="周日" android:button="@null" android:background="@drawable/selector_radio_bg" android:paddingHorizontal="16dp" android:paddingVertical="8dp" android:textColor="#333333"/>
         </RadioGroup>
     </HorizontalScrollView>
 
