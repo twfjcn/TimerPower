@@ -14,6 +14,7 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -26,7 +27,7 @@ public class MainActivity extends AppCompatActivity {
     private ListView listView;
     private TextView tvNextInfo;
     private int filterType = 0;
-    private int lastFocusedFilterId = R.id.rb_cur; // 记录最后聚焦的筛选按钮ID
+    private int lastFocusedFilterId = R.id.rb_cur;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -43,7 +44,6 @@ public class MainActivity extends AppCompatActivity {
         setupFilter();
         setupListActions();
 
-        // 初始化默认焦点到“当前”，并强制把 ListView 的上焦点绑给它
         RadioButton rbCur = findViewById(R.id.rb_cur);
         if (rbCur != null) {
             rbCur.requestFocus();
@@ -58,10 +58,8 @@ public class MainActivity extends AppCompatActivity {
             RadioButton rb = findViewById(rbIds[i]);
             rb.setOnFocusChangeListener((v, hasFocus) -> {
                 if (hasFocus) {
-                    // 核心修复：动态记录焦点，并把 ListView 的上向焦点指给这个按钮
                     lastFocusedFilterId = rb.getId();
                     listView.setNextFocusUpId(lastFocusedFilterId);
-
                     rb.setChecked(true);
                     filterType = type;
                     refreshList();
@@ -77,12 +75,10 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    /** 
-     * 全局按键拦截：处理遥控器菜单键删除
-     */
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         if (event.getAction() == KeyEvent.ACTION_DOWN) {
+            // 1. 处理菜单键删除
             if (event.getKeyCode() == KeyEvent.KEYCODE_MENU) {
                 View focusedView = getCurrentFocus();
                 if (focusedView != null && focusedView.getParent() == listView) {
@@ -91,6 +87,14 @@ public class MainActivity extends AppCompatActivity {
                         showDeleteDialog(pos);
                         return true;
                     }
+                }
+            }
+            
+            // 2. 拦截筛选栏向上移动（防止跑到重置按钮）
+            if (event.getKeyCode() == KeyEvent.KEYCODE_DPAD_UP) {
+                View currentFocus = getCurrentFocus();
+                if (currentFocus instanceof RadioButton) {
+                    return true; // 吞掉上键事件，不再往上找
                 }
             }
         }
@@ -180,7 +184,6 @@ public class MainActivity extends AppCompatActivity {
             view.findViewById(R.id.cb_sun)
         };
 
-        // 加减按钮逻辑
         view.findViewById(R.id.btn_wake_h_plus).setOnClickListener(v -> {
             wakeTime[0] = (wakeTime[0] + 1) % 24;
             tvWakeH.setText(String.format("%02d", wakeTime[0]));
@@ -232,22 +235,39 @@ public class MainActivity extends AppCompatActivity {
         dialog.setOnShowListener(d -> {
             Button pos = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
             pos.setOnClickListener(v -> {
+                boolean isDaily = cbDaily.isChecked();
+                boolean[] days = new boolean[7];
+                boolean hasDay = false;
+                for (int i = 0; i < 7; i++) {
+                    days[i] = dayCbs[i].isChecked();
+                    if (days[i]) hasDay = true;
+                }
+
+                if (!isDaily && !hasDay) {
+                    Toast.makeText(this, "请勾选『每天』或选择具体星期", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                // ===== 核心查重逻辑 =====
+                for (ScheduleItem existing : scheduleList) {
+                    if (existing.wakeHour == wakeTime[0] &&
+                        existing.wakeMinute == wakeTime[1] &&
+                        existing.shutHour == shutTime[0] &&
+                        existing.shutMinute == shutTime[1] &&
+                        existing.daily == isDaily &&
+                        Arrays.equals(existing.days, days)) {
+                        
+                        Toast.makeText(this, "当前开关机时间计划已存在，不需要重复添加！", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                }
+
                 ScheduleItem item = new ScheduleItem();
                 item.id = (int) System.currentTimeMillis();
                 item.wakeHour = wakeTime[0]; item.wakeMinute = wakeTime[1];
                 item.shutHour = shutTime[0]; item.shutMinute = shutTime[1];
-                item.daily = cbDaily.isChecked();
-
-                boolean hasDay = false;
-                for (int i = 0; i < 7; i++) {
-                    item.days[i] = dayCbs[i].isChecked();
-                    if (item.days[i]) hasDay = true;
-                }
-
-                if (!item.daily && !hasDay) {
-                    Toast.makeText(this, "请勾选『每天』或选择具体星期", Toast.LENGTH_SHORT).show();
-                    return;
-                }
+                item.daily = isDaily;
+                item.days = days;
 
                 scheduleList.add(item);
                 updateAll();
