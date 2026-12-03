@@ -75,7 +75,7 @@
         android:divider="#E0E0E0"
         android:dividerHeight="1dp" />
 
-    <!-- 底部添加按钮 -->
+    <!-- 底部添加按钮 (设置向上焦点直达 rb_cur) -->
     <Button
         android:id="@+id/btn_add"
         android:layout_width="match_parent"
@@ -86,5 +86,6 @@
         android:text="添加新计划"
         android:textColor="#FFFFFF"
         android:textSize="18sp"
-        android:textStyle="bold" />
+        android:textStyle="bold"
+        android:nextFocusUp="@id/rb_cur" />
 </LinearLayout>
