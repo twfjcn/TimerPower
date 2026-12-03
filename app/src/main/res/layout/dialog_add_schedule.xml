@@ -8,23 +8,82 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:gravity="center_horizontal">
 
-        <Button
-            android:id="@+id/btn_shut_time"
+        <!-- 关机时间列 -->
+        <LinearLayout
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginEnd="8dp"
-            android:text="关机: 12:00" />
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="center">
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="关机时间"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginTop="8dp">
+                <Button android:id="@+id/btn_shut_h_minus" android:layout_width="48dp" android:layout_height="48dp" android:text="-" android:textSize="20sp" android:background="#E0E0E0"/>
+                <TextView android:id="@+id/tv_shut_h" android:layout_width="40dp" android:layout_height="wrap_content" android:text="12" android:gravity="center" android:textSize="24sp" android:textStyle="bold"/>
+                <Button android:id="@+id/btn_shut_h_plus" android:layout_width="48dp" android:layout_height="48dp" android:text="+" android:textSize="20sp" android:background="#E0E0E0"/>
+            </LinearLayout>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="时" android:textSize="12sp" android:layout_marginBottom="8dp"/>
+            
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+                <Button android:id="@+id/btn_shut_m_minus" android:layout_width="48dp" android:layout_height="48dp" android:text="-" android:textSize="20sp" android:background="#E0E0E0"/>
+                <TextView android:id="@+id/tv_shut_m" android:layout_width="40dp" android:layout_height="wrap_content" android:text="00" android:gravity="center" android:textSize="24sp" android:textStyle="bold"/>
+                <Button android:id="@+id/btn_shut_m_plus" android:layout_width="48dp" android:layout_height="48dp" android:text="+" android:textSize="20sp" android:background="#E0E0E0"/>
+            </LinearLayout>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="分" android:textSize="12sp"/>
+        </LinearLayout>
 
-        <Button
-            android:id="@+id/btn_wake_time"
+        <!-- 开机时间列 -->
+        <LinearLayout
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginStart="8dp"
-            android:text="开机: 09:00" />
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="center">
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="开机时间"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginTop="8dp">
+                <Button android:id="@+id/btn_wake_h_minus" android:layout_width="48dp" android:layout_height="48dp" android:text="-" android:textSize="20sp" android:background="#E0E0E0"/>
+                <TextView android:id="@+id/tv_wake_h" android:layout_width="40dp" android:layout_height="wrap_content" android:text="09" android:gravity="center" android:textSize="24sp" android:textStyle="bold"/>
+                <Button android:id="@+id/btn_wake_h_plus" android:layout_width="48dp" android:layout_height="48dp" android:text="+" android:textSize="20sp" android:background="#E0E0E0"/>
+            </LinearLayout>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="时" android:textSize="12sp" android:layout_marginBottom="8dp"/>
+            
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+                <Button android:id="@+id/btn_wake_m_minus" android:layout_width="48dp" android:layout_height="48dp" android:text="-" android:textSize="20sp" android:background="#E0E0E0"/>
+                <TextView android:id="@+id/tv_wake_m" android:layout_width="40dp" android:layout_height="wrap_content" android:text="00" android:gravity="center" android:textSize="24sp" android:textStyle="bold"/>
+                <Button android:id="@+id/btn_wake_m_plus" android:layout_width="48dp" android:layout_height="48dp" android:text="+" android:textSize="20sp" android:background="#E0E0E0"/>
+            </LinearLayout>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="分" android:textSize="12sp"/>
+        </LinearLayout>
     </LinearLayout>
 
     <CheckBox
@@ -32,14 +91,13 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        android:text="每天 (勾选后忽略下方星期)" />
+        android:text="每天生效" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="4dp"
         android:orientation="horizontal">
-
         <CheckBox android:id="@+id/cb_mon" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="一"/>
         <CheckBox android:id="@+id/cb_tue" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="二"/>
         <CheckBox android:id="@+id/cb_wed" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="三"/>
