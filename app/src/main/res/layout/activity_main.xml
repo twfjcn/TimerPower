@@ -46,11 +46,13 @@
         android:layout_marginTop="12dp"
         android:scrollbars="none">
 
+        <!-- 增加 nextFocusDown 确保按下键能进列表 -->
         <RadioGroup
             android:id="@+id/rg_filter"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:nextFocusDown="@id/list_view">
 
             <RadioButton android:id="@+id/rb_cur" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="当前" android:checked="true" android:button="@null" android:background="@drawable/selector_radio_bg" android:paddingHorizontal="16dp" android:paddingVertical="8dp" android:layout_marginEnd="8dp" android:textColor="#333333"/>
             <RadioButton android:id="@+id/rb_daily" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="每天" android:button="@null" android:background="@drawable/selector_radio_bg" android:paddingHorizontal="16dp" android:paddingVertical="8dp" android:layout_marginEnd="8dp" android:textColor="#333333"/>
@@ -64,7 +66,7 @@
         </RadioGroup>
     </HorizontalScrollView>
 
-    <!-- 计划列表 -->
+    <!-- 关键修复：删除 nextFocusUp，让系统根据几何位置自动找正上方的按钮 -->
     <ListView
         android:id="@+id/list_view"
         android:layout_width="match_parent"
@@ -75,7 +77,7 @@
         android:divider="#E0E0E0"
         android:dividerHeight="1dp" />
 
-    <!-- 底部添加按钮 (设置向上焦点直达 rb_cur) -->
+    <!-- 添加按钮向上直接找列表 -->
     <Button
         android:id="@+id/btn_add"
         android:layout_width="match_parent"
@@ -87,5 +89,5 @@
         android:textColor="#FFFFFF"
         android:textSize="18sp"
         android:textStyle="bold"
-        android:nextFocusUp="@id/rb_cur" />
+        android:nextFocusUp="@id/list_view" />
 </LinearLayout>
