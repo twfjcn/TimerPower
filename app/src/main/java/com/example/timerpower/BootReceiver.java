@@ -7,8 +7,7 @@ import android.content.Intent;
 public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
-        // 重启后重新调度下一次关机 + 开机
-        ScheduleHelper.applyNextShutdown(context);
-        ScheduleHelper.applyNextWake(context);
+        // 重启后，重新挂载未来最近的开关机计划
+        ScheduleManager.applySchedules(context);
     }
 }
