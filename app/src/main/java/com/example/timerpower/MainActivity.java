@@ -42,6 +42,13 @@ public class MainActivity extends AppCompatActivity {
         loadData();
         setupFilter();
         setupListActions();
+
+        // 初始化默认焦点到“当前”，并强制把 ListView 的上焦点绑给它
+        RadioButton rbCur = findViewById(R.id.rb_cur);
+        if (rbCur != null) {
+            rbCur.requestFocus();
+        }
+        listView.setNextFocusUpId(R.id.rb_cur);
     }
 
     private void setupFilter() {
@@ -51,8 +58,10 @@ public class MainActivity extends AppCompatActivity {
             RadioButton rb = findViewById(rbIds[i]);
             rb.setOnFocusChangeListener((v, hasFocus) -> {
                 if (hasFocus) {
-                    // 记录当前获得焦点的按钮ID
+                    // 核心修复：动态记录焦点，并把 ListView 的上向焦点指给这个按钮
                     lastFocusedFilterId = rb.getId();
+                    listView.setNextFocusUpId(lastFocusedFilterId);
+
                     rb.setChecked(true);
                     filterType = type;
                     refreshList();
@@ -69,14 +78,11 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /** 
-     * 拦截按键事件：
-     * 1. 菜单键删除计划
-     * 2. 从列表第一项按上键时，强制回到记录的那个筛选按钮
+     * 全局按键拦截：处理遥控器菜单键删除
      */
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         if (event.getAction() == KeyEvent.ACTION_DOWN) {
-            // 处理菜单键删除
             if (event.getKeyCode() == KeyEvent.KEYCODE_MENU) {
                 View focusedView = getCurrentFocus();
                 if (focusedView != null && focusedView.getParent() == listView) {
@@ -84,21 +90,6 @@ public class MainActivity extends AppCompatActivity {
                     if (pos != ListView.INVALID_POSITION) {
                         showDeleteDialog(pos);
                         return true;
-                    }
-                }
-            }
-            
-            // 处理列表最上方按上键回到原处
-            if (event.getKeyCode() == KeyEvent.KEYCODE_DPAD_UP) {
-                View currentFocus = getCurrentFocus();
-                if (currentFocus != null && currentFocus.getParent() == listView) {
-                    int pos = listView.getPositionForView(currentFocus);
-                    if (pos == 0) { // 如果当前焦点在列表的第一项
-                        View target = findViewById(lastFocusedFilterId);
-                        if (target != null) {
-                            target.requestFocus();
-                            return true; // 拦截事件，直接跳到原筛选按钮
-                        }
                     }
                 }
             }
