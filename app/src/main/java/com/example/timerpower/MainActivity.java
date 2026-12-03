@@ -8,7 +8,7 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.ListView;
-import android.widget.RadioGroup;
+import android.widget.RadioButton;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
@@ -25,7 +25,6 @@ public class MainActivity extends AppCompatActivity {
     private ScheduleAdapter adapter;
     private ListView listView;
     private TextView tvNextInfo;
-    private RadioGroup rgFilter;
     private int filterType = 0; // 0=当前(全部), 1=每天, 2~8=周一~周日
 
     @Override
@@ -35,30 +34,80 @@ public class MainActivity extends AppCompatActivity {
 
         listView = findViewById(R.id.list_view);
         tvNextInfo = findViewById(R.id.tv_next_info);
-        rgFilter = findViewById(R.id.rg_filter);
-
-        loadData();
 
         findViewById(R.id.btn_add).setOnClickListener(v -> showAddDialog());
+        findViewById(R.id.btn_reset).setOnClickListener(v -> showResetDialog());
 
-        // 筛选逻辑
-        rgFilter.setOnCheckedChangeListener((group, checkedId) -> {
-            if (checkedId == R.id.rb_cur) filterType = 0;
-            else if (checkedId == R.id.rb_daily) filterType = 1;
-            else if (checkedId == R.id.rb_mon) filterType = 2;
-            else if (checkedId == R.id.rb_tue) filterType = 3;
-            else if (checkedId == R.id.rb_wed) filterType = 4;
-            else if (checkedId == R.id.rb_thu) filterType = 5;
-            else if (checkedId == R.id.rb_fri) filterType = 6;
-            else if (checkedId == R.id.rb_sat) filterType = 7;
-            else if (checkedId == R.id.rb_sun) filterType = 8;
-            refreshList();
-        });
+        loadData();
+        setupFilter();
+        setupListActions();
+    }
 
-        // 菜单键删除
-        listView.setOnItemClickListener((parent, view, position, id) -> {
-            // 什么都不做，留给 KeyListener
+    /** 设置顶部筛选栏的焦点监听：焦点移动即刷新列表 */
+    private void setupFilter() {
+        int[] rbIds = {R.id.rb_cur, R.id.rb_daily, R.id.rb_mon, R.id.rb_tue, R.id.rb_wed, R.id.rb_thu, R.id.rb_fri, R.id.rb_sat, R.id.rb_sun};
+        for (int i = 0; i < rbIds.length; i++) {
+            final int type = i;
+            RadioButton rb = findViewById(rbIds[i]);
+            rb.setOnFocusChangeListener((v, hasFocus) -> {
+                if (hasFocus) {
+                    rb.setChecked(true);
+                    filterType = type;
+                    refreshList();
+                }
+            });
+        }
+    }
+
+    /** 列表项操作：长按确认键删除 */
+    private void setupListActions() {
+        listView.setOnItemLongClickListener((parent, view, position, id) -> {
+            showDeleteDialog(position);
+            return true;
         });
+    }
+
+    /** 全局按键拦截：处理遥控器菜单键 */
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (event.getAction() == KeyEvent.ACTION_DOWN) {
+            if (event.getKeyCode() == KeyEvent.KEYCODE_MENU) {
+                View focusedView = getCurrentFocus();
+                // 判断当前焦点是否在 ListView 的某个子项上
+                if (focusedView != null && focusedView.getParent() == listView) {
+                    int pos = listView.getPositionForView(focusedView);
+                    if (pos != ListView.INVALID_POSITION) {
+                        showDeleteDialog(pos);
+                        return true;
+                    }
+                }
+            }
+        }
+        return super.dispatchKeyEvent(event);
+    }
+
+    private void showDeleteDialog(int pos) {
+        ScheduleItem item = displayList.get(pos);
+        new AlertDialog.Builder(this)
+                .setTitle("删除计划")
+                .setMessage(String.format("确定删除这条计划吗？\n(开机: %02d:%02d, 关机: %02d:%02d)", item.wakeHour, item.wakeMinute, item.shutHour, item.shutMinute))
+                .setPositiveButton("删除", (d, w) -> {
+                    scheduleList.remove(item);
+                    updateAll();
+                }).setNegativeButton("取消", null).show();
+    }
+
+    private void showResetDialog() {
+        new AlertDialog.Builder(this)
+                .setTitle("重置计划")
+                .setMessage("警告：此操作将清除所有定时开关机计划，并取消已设定的系统闹钟。确认重置吗？")
+                .setPositiveButton("确认重置", (d, w) -> {
+                    scheduleList.clear();
+                    updateAll();
+                    Toast.makeText(this, "所有计划已重置", Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("取消", null)
+                .show();
     }
 
     private void loadData() {
@@ -66,38 +115,7 @@ public class MainActivity extends AppCompatActivity {
         displayList = new ArrayList<>();
         adapter = new ScheduleAdapter(this, displayList);
         listView.setAdapter(adapter);
-        
-        // 给ListView中的每一项绑定菜单键监听
-        listView.setOnHierarchyChangeListener(new android.view.ViewGroup.OnHierarchyChangeListener() {
-            @Override
-            public void onChildViewAdded(View parent, View child) {
-                child.setOnKeyListener((v, keyCode, event) -> {
-                    if (event.getAction() == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_MENU) {
-                        int pos = listView.getPositionForView(v);
-                        if (pos != ListView.INVALID_POSITION) {
-                            showDeleteDialog(pos);
-                        }
-                        return true;
-                    }
-                    return false;
-                });
-            }
-            @Override
-            public void onChildViewRemoved(View parent, View child) {}
-        });
-
         refreshList();
-    }
-
-    private void showDeleteDialog(int pos) {
-        ScheduleItem item = displayList.get(pos);
-        new AlertDialog.Builder(this)
-                .setTitle("删除计划")
-                .setMessage(String.format("确定删除这条开关机计划吗？\n(开机: %02d:%02d, 关机: %02d:%02d)", item.wakeHour, item.wakeMinute, item.shutHour, item.shutMinute))
-                .setPositiveButton("删除", (d, w) -> {
-                    scheduleList.remove(item);
-                    updateAll();
-                }).setNegativeButton("取消", null).show();
     }
 
     private void refreshList() {
@@ -108,7 +126,7 @@ public class MainActivity extends AppCompatActivity {
             } else if (filterType == 1 && item.daily) {
                 displayList.add(item);
             } else if (filterType >= 2 && filterType <= 8) {
-                int dayIdx = filterType - 2; // 0=周一
+                int dayIdx = filterType - 2;
                 if (item.days[dayIdx]) displayList.add(item);
             }
         }
@@ -136,9 +154,7 @@ public class MainActivity extends AppCompatActivity {
     private void showAddDialog() {
         View view = LayoutInflater.from(this).inflate(R.layout.dialog_add_schedule, null);
 
-        // 开机时间数组 (时, 分)
         final int[] wakeTime = {9, 0};
-        // 关机时间数组 (时, 分)
         final int[] shutTime = {12, 0};
 
         TextView tvWakeH = view.findViewById(R.id.tv_wake_h);
@@ -153,7 +169,7 @@ public class MainActivity extends AppCompatActivity {
             view.findViewById(R.id.cb_sun)
         };
 
-        // --- 时间加减逻辑 ---
+        // --- 加减按钮逻辑 ---
         view.findViewById(R.id.btn_wake_h_plus).setOnClickListener(v -> {
             wakeTime[0] = (wakeTime[0] + 1) % 24;
             tvWakeH.setText(String.format("%02d", wakeTime[0]));
