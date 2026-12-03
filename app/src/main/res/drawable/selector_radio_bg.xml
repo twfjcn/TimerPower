@@ -1,14 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- 选中状态 -->
-    <item android:state_checked="true">
+    <!-- 选中且聚焦：亮黄色 -->
+    <item android:state_checked="true" android:state_focused="true">
         <shape>
             <solid android:color="#FFC107" />
             <corners android:radius="16dp" />
             <stroke android:width="2dp" android:color="#FF8F00" />
         </shape>
     </item>
-    <!-- 聚焦状态 -->
+    <!-- 选中但失去焦点：橙色 -->
+    <item android:state_checked="true">
+        <shape>
+            <solid android:color="#FFA000" />
+            <corners android:radius="16dp" />
+        </shape>
+    </item>
+    <!-- 聚焦但未选中：亮黄色 -->
     <item android:state_focused="true">
         <shape>
             <solid android:color="#FFC107" />
@@ -16,7 +23,7 @@
             <stroke android:width="2dp" android:color="#FF8F00" />
         </shape>
     </item>
-    <!-- 普通状态 -->
+    <!-- 普通状态：浅灰 -->
     <item>
         <shape>
             <solid android:color="#E0E0E0" />
