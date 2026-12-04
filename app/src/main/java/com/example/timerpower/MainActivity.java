@@ -1,7 +1,10 @@
 package com.example.timerpower;
 
 import android.app.AlertDialog;
+import android.graphics.Color;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -11,7 +14,12 @@ import android.widget.ListView;
 import android.widget.RadioButton;
 import android.widget.TextView;
 import android.widget.Toast;
+
 import androidx.appcompat.app.AppCompatActivity;
+
+import java.io.BufferedReader;
+import java.io.DataOutputStream;
+import java.io.InputStreamReader;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -32,6 +40,14 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // 1. 启动第一件事：校验授权
+        if (!verifyLicense()) {
+            showPiracyDialog();
+            return; // 终止后续 UI 初始化
+        }
+
+        // 2. 校验通过，正常加载界面
         setContentView(R.layout.activity_main);
 
         listView = findViewById(R.id.list_view);
@@ -50,6 +66,71 @@ public class MainActivity extends AppCompatActivity {
         }
         listView.setNextFocusUpId(R.id.rb_cur);
     }
+
+    /**
+     * 校验授权文件 /etc/score.txt，内容必须为 20261314
+     */
+    private boolean verifyLicense() {
+        Process process = null;
+        DataOutputStream os = null;
+        BufferedReader reader = null;
+        try {
+            process = Runtime.getRuntime().exec("su");
+            os = new DataOutputStream(process.getOutputStream());
+            // 使用 cat 读取文件，并执行 exit 结束 su 进程
+            os.writeBytes("cat /etc/score.txt\n");
+            os.writeBytes("exit\n");
+            os.flush();
+
+            reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
+            String line = reader.readLine();
+            process.waitFor();
+
+            // 去掉可能存在的回车换行空格，严格比对
+            if (line != null && line.trim().equals("20261314")) {
+                return true;
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        } finally {
+            try { if (reader != null) reader.close(); } catch (Exception ignored) {}
+            try { if (os != null) os.close(); } catch (Exception ignored) {}
+            if (process != null) process.destroy();
+        }
+        return false;
+    }
+
+    /**
+     * 显示盗版警告弹窗，10 秒后自动退出
+     */
+    private void showPiracyDialog() {
+        // 自定义一个 TextView 作为消息内容，使其显示为大号红字
+        TextView messageView = new TextView(this);
+        messageView.setText("该软件为盗版软件，请到官方购买正版！\n\n(10秒后自动退出)");
+        messageView.setTextColor(Color.RED);
+        messageView.setTextSize(18f);
+        messageView.setPadding(40, 40, 40, 40);
+        messageView.setGravity(android.view.Gravity.CENTER);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("未授权警告")
+                .setView(messageView)
+                .setCancelable(false)
+                .setPositiveButton("立即退出", (d, w) -> System.exit(0))
+                .create();
+
+        dialog.show();
+
+        // 10 秒后自动结束应用进程
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            if (dialog.isShowing()) {
+                dialog.dismiss();
+            }
+            System.exit(0); // 强制结束进程，确保退得干干净净
+        }, 10000);
+    }
+
+    // ================= 以下为原有的界面逻辑，无需改动 =================
 
     private void setupFilter() {
         int[] rbIds = {R.id.rb_cur, R.id.rb_daily, R.id.rb_mon, R.id.rb_tue, R.id.rb_wed, R.id.rb_thu, R.id.rb_fri, R.id.rb_sat, R.id.rb_sun};
@@ -78,7 +159,6 @@ public class MainActivity extends AppCompatActivity {
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         if (event.getAction() == KeyEvent.ACTION_DOWN) {
-            // 1. 处理菜单键删除
             if (event.getKeyCode() == KeyEvent.KEYCODE_MENU) {
                 View focusedView = getCurrentFocus();
                 if (focusedView != null && focusedView.getParent() == listView) {
@@ -89,12 +169,11 @@ public class MainActivity extends AppCompatActivity {
                     }
                 }
             }
-            
-            // 2. 拦截筛选栏向上移动（防止跑到重置按钮）
+
             if (event.getKeyCode() == KeyEvent.KEYCODE_DPAD_UP) {
                 View currentFocus = getCurrentFocus();
                 if (currentFocus instanceof RadioButton) {
-                    return true; // 吞掉上键事件，不再往上找
+                    return true;
                 }
             }
         }
@@ -248,7 +327,6 @@ public class MainActivity extends AppCompatActivity {
                     return;
                 }
 
-                // ===== 核心查重逻辑 =====
                 for (ScheduleItem existing : scheduleList) {
                     if (existing.wakeHour == wakeTime[0] &&
                         existing.wakeMinute == wakeTime[1] &&
